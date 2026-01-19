@@ -12,7 +12,6 @@ $menuItems = [
         ['id' => 'dashboard', 'label' => 'Overview', 'icon' => 'layout-dashboard'],
         ['id' => 'orders', 'label' => 'Fulfillment', 'icon' => 'shopping-cart'],
         ['id' => 'inventory', 'label' => 'Stock Manager', 'icon' => 'refresh-cw'],
-        ['id' => 'inventory:transfers', 'label' => 'RDC Transfers', 'icon' => 'refresh-cw'],
     ],
     'LOGISTICS' => [
         ['id' => 'dashboard', 'label' => 'Planning', 'icon' => 'layout-dashboard'],
@@ -26,10 +25,8 @@ $menuItems = [
         ['id' => 'inventory', 'label' => 'Global Stock', 'icon' => 'refresh-cw'],
         ['id' => 'procurement', 'label' => 'Supply Chain', 'icon' => 'factory'],
         ['id' => 'analytics', 'label' => 'BI Analytics', 'icon' => 'bar-chart-3'],
-        ['id' => 'promotions', 'label' => 'Campaigns', 'icon' => 'megaphone'],
         ['id' => 'drivers', 'label' => 'Fleet Registry', 'icon' => 'truck'],
         ['id' => 'users', 'label' => 'User Control', 'icon' => 'users'],
-        ['id' => 'settings', 'label' => 'Pricing & Rules', 'icon' => 'settings'],
     ],
 ];
 
