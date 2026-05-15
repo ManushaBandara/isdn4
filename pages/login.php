@@ -162,46 +162,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="mt-8 text-center text-xs text-slate-400 dark:text-hunter-green-300 font-medium">Secured by ISDN Auth Gateway</p>
     </div>
 
-    <!-- Development Toolbox -->
-    <div class="fixed bottom-8 left-1/2 -translate-x-1/2 w-full max-w-lg px-4 hidden md:block">
-        <div class="bg-hunter-green-950/80 backdrop-blur-md border border-hunter-green-800 p-6 rounded-[2rem] shadow-2xl">
-            <div class="flex items-center gap-2 mb-4">
-                <i data-lucide="terminal" class="w-4 h-4 text-celadon-500"></i>
-                <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-celadon-400">ISDN Development Toolbox</h3>
-            </div>
-            <div class="grid grid-cols-4 gap-3">
-                <button onclick="fillAuth('customer@example.com', 'password123')" class="flex flex-col items-center gap-2 p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/5 transition-all group">
-                    <i data-lucide="user" class="w-5 h-5 text-slate-400 group-hover:text-white"></i>
-                    <span class="text-[9px] font-bold text-slate-500 group-hover:text-slate-300">Customer</span>
-                </button>
-                <button onclick="fillAuth('rdc@example.com', '121212')" class="flex flex-col items-center gap-2 p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/5 transition-all group">
-                    <i data-lucide="building" class="w-5 h-5 text-slate-400 group-hover:text-white"></i>
-                    <span class="text-[9px] font-bold text-slate-500 group-hover:text-slate-300">RDC Staff</span>
-                </button>
-                <button onclick="fillAuth('logistics@isdn.lk', 'password123')" class="flex flex-col items-center gap-2 p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/5 transition-all group">
-                    <i data-lucide="truck" class="w-5 h-5 text-slate-400 group-hover:text-white"></i>
-                    <span class="text-[9px] font-bold text-slate-500 group-hover:text-slate-300">Logistics</span>
-                </button>
-                <button onclick="fillAuth('ho@isdn.lk', 'password123')" class="flex flex-col items-center gap-2 p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/5 transition-all group">
-                    <i data-lucide="shield" class="w-5 h-5 text-slate-400 group-hover:text-white"></i>
-                    <span class="text-[9px] font-bold text-slate-500 group-hover:text-slate-300">HQ Admin</span>
-                </button>
-            </div>
-            <p class="mt-4 text-center text-[9px] text-white/20 font-medium">Use these nodes to simulate cross-functional workflows.</p>
-        </div>
-    </div>
-
     <script>
-        function fillAuth(email, pass) {
-            setMode('login');
-            setTimeout(() => {
-                const inputs = document.querySelectorAll('#login-form input');
-                inputs[1].value = email;
-                inputs[2].value = pass;
-                document.querySelector('#login-form button[type="submit"]').click();
-            }, 100);
+        lucide.createIcons();
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            const icon = isDark ? 'sun' : 'moon';
+            const iconEl = document.getElementById('theme-icon-login');
+            iconEl.setAttribute('data-lucide', icon);
+            lucide.createIcons();
+            document.cookie = "isdn-theme=" + (isDark ? 'dark' : 'light') + "; path=/";
         }
     </script>
+</body>
+</html>
 
     <script>
         lucide.createIcons();

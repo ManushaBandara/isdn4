@@ -137,71 +137,187 @@ while($row = $prod_result->fetch_assoc()) {
 </div>
 
 <!-- Edit Product Modal -->
+<!-- Edit Product Modal -->
 <div id="editProductModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-hunter-green-950 w-full max-w-md rounded-3xl border border-slate-200 dark:border-hunter-green-800 shadow-2xl overflow-hidden p-8 animate-in zoom-in duration-300">
+    <div class="bg-white dark:bg-hunter-green-950 w-full max-w-md rounded-3xl border border-slate-200 dark:border-hunter-green-800 shadow-2xl overflow-hidden p-8 animate-in zoom-in duration-300 transform transition-all">
         <div class="flex justify-between items-center mb-6">
-            <h3 class="text-xl font-bold dark:text-white">Edit Product Details</h3>
+            <div>
+                <h3 class="text-xl font-bold dark:text-white">Edit Product</h3>
+                <p class="text-xs text-slate-400">Fill in the product details below</p>
+            </div>
             <button onclick="document.getElementById('editProductModal').classList.add('hidden')" class="text-slate-400 hover:text-rose-500 transition-all"><i data-lucide="x" class="w-6 h-6"></i></button>
         </div>
-        <form id="editProductForm" class="space-y-4">
+        
+        <form id="editProductForm" class="space-y-4 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
             <input type="hidden" name="action" value="update">
             <input type="hidden" name="product_id" id="edit_prod_id">
             
+            <!-- Product Image Section -->
             <div>
-                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Product Name (Read-only)</label>
-                <input type="text" id="edit_prod_name" readonly class="w-full bg-slate-100 dark:bg-hunter-green-900/30 p-4 rounded-2xl outline-none border-none dark:text-slate-400">
-            </div>
-            
-            <div>
-                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Unit Price (LKR)</label>
-                <input type="number" name="price" id="edit_prod_price" step="0.01" required class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-4 rounded-2xl outline-none border-none dark:text-white font-bold">
+                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Product Image</label>
+                <div class="space-y-3">
+                    <!-- Current Image Preview -->
+                    <div id="image_preview_container" class="relative group w-32 h-32 mx-auto border-2 border-dashed border-slate-200 rounded-xl overflow-hidden hidden">
+                        <img id="edit_prod_image_preview" src="" class="w-full h-full object-cover">
+                        <button type="button" onclick="clearImage()" class="absolute top-1 right-1 bg-rose-500 text-white p-1 rounded-full opacity-80 hover:opacity-100">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Upload/URL Input needed to function without actual DragAndDrop library for now -->
+                    <div class="border-2 border-dashed border-slate-200 dark:border-hunter-green-800 rounded-xl p-6 text-center hover:bg-slate-50 dark:hover:bg-hunter-green-900/50 transition-colors cursor-pointer relative">
+                        <input type="file" name="image_file" accept="image/png, image/jpeg" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewImage(this)">
+                        <div class="pointer-events-none">
+                            <i data-lucide="upload-cloud" class="w-8 h-8 text-celadon-500 mx-auto mb-2"></i>
+                            <p class="text-xs text-slate-400 font-medium">Click to upload or drag and drop</p>
+                            <p class="text-[10px] text-slate-300">PNG, JPG up to 5MB</p>
+                        </div>
+                    </div>
+                    <input type="text" name="image_url" id="edit_prod_image_url" placeholder="Or enter Image URL..." class="w-full text-xs bg-slate-50 dark:bg-hunter-green-900/50 p-2 rounded-lg border-none outline-none dark:text-slate-400">
+                </div>
             </div>
 
+            <!-- Product Name -->
             <div>
-                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Image URL</label>
-                <input type="text" name="image" id="edit_prod_image" placeholder="https://..." class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-4 rounded-2xl outline-none border-none dark:text-white text-xs">
+                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Product Name <span class="text-rose-500">*</span></label>
+                <input type="text" name="name" id="edit_prod_name" required class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-3 rounded-xl outline-none border border-transparent focus:border-celadon-500 dark:text-white font-medium transition-all">
             </div>
 
+            <!-- SKU -->
             <div>
-                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Description</label>
-                <textarea name="description" id="edit_prod_desc" rows="3" placeholder="Add product details..." class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-4 rounded-2xl outline-none border-none dark:text-white text-sm"></textarea>
+                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">SKU <span class="text-rose-500">*</span></label>
+                <input type="text" name="sku" id="edit_prod_sku" placeholder="SKU 43234" class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-3 rounded-xl outline-none border border-transparent focus:border-celadon-500 dark:text-white font-medium transition-all">
             </div>
 
-            <button type="submit" class="w-full py-4 bg-celadon-600 text-white rounded-2xl font-bold shadow-lg shadow-celadon-900/20 active:scale-95 transition-all mt-4">Save Changes</button>
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Category -->
+                <div>
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Category <span class="text-rose-500">*</span></label>
+                    <select name="category" id="edit_prod_category" class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-3 rounded-xl outline-none border-none dark:text-white font-medium text-sm">
+                        <option value="Packaged Foods">Packaged Foods</option>
+                        <option value="Beverages">Beverages</option>
+                        <option value="Home Cleaning">Home Cleaning</option>
+                        <option value="Personal Care">Personal Care</option>
+                    </select>
+                </div>
+
+                <!-- Brand -->
+                <div>
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Brand</label>
+                    <select name="brand" id="edit_prod_brand" class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-3 rounded-xl outline-none border-none dark:text-white font-medium text-sm">
+                        <option value="">Select Brand</option>
+                        <option value="Coca-Cola">Coca-Cola</option>
+                        <option value="Munchee">Munchee</option>
+                        <option value="Sunlight">Sunlight</option>
+                        <option value="Keells">Keells</option>
+                        <option value="Signal">Signal</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Unit Price -->
+                <div>
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Unit Price (Rs) <span class="text-rose-500">*</span></label>
+                    <input type="number" name="price" id="edit_prod_price" step="0.01" required class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-3 rounded-xl outline-none border-none dark:text-white font-bold">
+                </div>
+
+                <!-- Carton Qty -->
+                <div>
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Carton Qty</label>
+                    <input type="number" name="carton_qty" id="edit_prod_carton" placeholder="12" class="w-full bg-slate-50 dark:bg-hunter-green-900/50 p-3 rounded-xl outline-none border-none dark:text-white">
+                </div>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="flex items-center gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-hunter-green-800">
+                <button type="button" onclick="document.getElementById('editProductModal').classList.add('hidden')" class="flex-1 py-3 bg-white border border-slate-200 text-slate-500 rounded-xl font-bold hover:bg-slate-50 transition-all">Cancel</button>
+                <button type="submit" class="flex-1 py-3 bg-celadon-500 text-white rounded-xl font-bold hover:bg-celadon-600 transition-all shadow-lg shadow-celadon-500/20 flex items-center justify-center gap-2">
+                    <i data-lucide="check" class="w-4 h-4"></i> Update Product
+                </button>
+            </div>
         </form>
     </div>
 </div>
 
 <script>
 function openEditModal(product) {
-    document.getElementById('edit_prod_id').value = product.id;
+    document.getElementById('edit_prod_id').value = product.product_id || product.id; // Handle both key names if inconsistent
     document.getElementById('edit_prod_name').value = product.name;
+    document.getElementById('edit_prod_sku').value = product.sku || ('SKU-' + (product.product_id || product.id));
     document.getElementById('edit_prod_price').value = product.price;
-    document.getElementById('edit_prod_image').value = product.image;
-    document.getElementById('edit_prod_desc').value = product.description || '';
+    document.getElementById('edit_prod_brand').value = product.brand || '';
+    document.getElementById('edit_prod_carton').value = product.carton_qty || 12;
+    document.getElementById('edit_prod_image_url').value = product.image_url || product.image;
+    
+    // Select Category
+    const catSelect = document.getElementById('edit_prod_category');
+    // Basic fuzzy match for category text if valid options aren't dynamic yet
+    for(let i=0; i<catSelect.options.length; i++) {
+        if(catSelect.options[i].value === product.category) {   
+            catSelect.selectedIndex = i;
+        }
+    }
+
+    // Image Preview
+    const imgUrl = product.image_url || product.image;
+    if (imgUrl) {
+        document.getElementById('edit_prod_image_preview').src = imgUrl;
+        document.getElementById('image_preview_container').classList.remove('hidden');
+    } else {
+        document.getElementById('image_preview_container').classList.add('hidden');
+    }
     
     document.getElementById('editProductModal').classList.remove('hidden');
+    lucide.createIcons();
+}
+
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('edit_prod_image_preview').src = e.target.result;
+            document.getElementById('image_preview_container').classList.remove('hidden');
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function clearImage() {
+    document.getElementById('edit_prod_image_preview').src = '';
+    document.getElementById('image_preview_container').classList.add('hidden');
+    document.querySelector('input[name="image_file"]').value = '';
+    document.getElementById('edit_prod_image_url').value = '';
 }
 
 document.getElementById('editProductForm').onsubmit = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData.entries());
+    // Note: FormData handles file uploads automatically
+    
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Updating...';
+    submitBtn.disabled = true;
 
     try {
         const response = await fetch('api/manage_products.php', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
+            body: formData // Send as FormData, not JSON, to handle files
         });
         const result = await response.json();
         if (result.success) {
             window.location.reload();
         } else {
-            alert(result.message);
+            alert(result.message || 'Update failed');
         }
     } catch (err) {
-        alert("Update failed.");
+        alert("Update failed. Check consle.");
+        console.error(err);
+    } finally {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+        lucide.createIcons();
     }
 };
 </script>

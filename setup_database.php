@@ -152,14 +152,26 @@ foreach ($rdcs as $rdc) {
 }
 
 // 3. Seed Users
-$pw_default = password_hash('password123', PASSWORD_DEFAULT);
-$pw_user = password_hash('121212', PASSWORD_DEFAULT); // Matching user's preference
+// Standardized passwords for demo ease: isdn-cust, isdn-rdc, isdn-log, isdn-ho
+$pw_cust = password_hash('isdn-cust', PASSWORD_DEFAULT);
+$pw_rdc = password_hash('isdn-rdc', PASSWORD_DEFAULT);
+$pw_log = password_hash('isdn-log', PASSWORD_DEFAULT);
+$pw_ho = password_hash('isdn-ho', PASSWORD_DEFAULT);
 
 $users = [
-    ['Example Customer', 'customer@example.com', $pw_default, 'CUSTOMER', null],
-    ['RDC Manager', 'rdc@example.com', $pw_user, 'RDC_STAFF', 'rdc-c'],
-    ['Logistics Lead', 'logistics@isdn.lk', $pw_default, 'LOGISTICS', null],
-    ['HO Executive', 'ho@isdn.lk', $pw_default, 'HEAD_OFFICE', null]
+    // Primary Demo Accounts
+    ['Lanka Retailers (Auth)', 'customer@isdn.lk', $pw_cust, 'CUSTOMER', null],
+    ['RDC Manager (Auth)', 'rdc@isdn.lk', $pw_rdc, 'RDC_STAFF', 'rdc-c'],
+    ['Logistics Lead (Auth)', 'logistics@isdn.lk', $pw_log, 'LOGISTICS', null],
+    ['HO Executive (Auth)', 'ho@isdn.lk', $pw_ho, 'HEAD_OFFICE', null],
+    
+    // Additional Sri Lankan Users
+    ['Pathum Nissanka', 'pathum@isdn.lk', $pw_cust, 'CUSTOMER', null],
+    ['Chamari Athapaththu', 'chamari@isdn.lk', $pw_cust, 'CUSTOMER', null],
+    ['Wanindu Hasaranga', 'wanindu@isdn.lk', $pw_rdc, 'RDC_STAFF', 'rdc-w'],
+    ['Dasun Shanaka', 'dasun@isdn.lk', $pw_rdc, 'RDC_STAFF', 'rdc-s'],
+    ['Kumar Sangakkara', 'kumar@isdn.lk', $pw_ho, 'HEAD_OFFICE', null],
+    ['Mahela Jayawardene', 'mahela@isdn.lk', $pw_log, 'LOGISTICS', null]
 ];
 
 foreach ($users as $user) {
@@ -169,13 +181,7 @@ foreach ($users as $user) {
 }
 
 // 3.5 Seed Categories
-$categories = [
-    'Packaged Foods',
-    'Beverages',
-    'Home Cleaning',
-    'Personal Care'
-];
-
+$categories = ['Packaged Foods', 'Beverages', 'Home Cleaning', 'Personal Care', 'Snacks & Biscuits'];
 foreach ($categories as $cat) {
     $stmt = $conn->prepare("INSERT IGNORE INTO categories (name) VALUES (?)");
     $stmt->bind_param("s", $cat);
@@ -184,12 +190,18 @@ foreach ($categories as $cat) {
 
 // 4. Seed Products
 $products = [
-    ['p1', 'Premium Basmati Rice', 1, 1200, 'https://picsum.photos/seed/rice/300/300'],
-    ['p2', 'Organic Coconut Oil', 1, 850, 'https://picsum.photos/seed/oil/300/300'],
-    ['p3', 'Ceylon Black Tea', 2, 450, 'https://picsum.photos/seed/tea/300/300'],
-    ['p4', 'Natural Mineral Water', 2, 120, 'https://picsum.photos/seed/water/300/300'],
-    ['p5', 'Eco Dishwash Liquid', 3, 380, 'https://picsum.photos/seed/soap/300/300'],
-    ['p6', 'Herbal Toothpaste', 4, 220, 'https://picsum.photos/seed/toothpaste/300/300'],
+    ['p1', 'Premium Basmati Rice 5kg', 1, 1200, 'https://picsum.photos/seed/rice/300/300'],
+    ['p2', 'Organic Coconut Oil 500ml', 1, 850, 'https://picsum.photos/seed/oil/300/300'],
+    ['p3', 'Ceylon Green Tea 100g', 2, 450, 'https://picsum.photos/seed/tea/300/300'],
+    ['p4', 'Sparkling Mineral Water', 2, 120, 'https://picsum.photos/seed/water/300/300'],
+    ['p5', 'Multi-Surface Cleaner', 3, 380, 'https://picsum.photos/seed/soap/300/300'],
+    ['p6', 'Sensitive Toothpaste 75g', 4, 220, 'https://picsum.photos/seed/toothpaste/300/300'],
+    ['p7', 'Assorted Biscuits 200g', 5, 250, 'https://picsum.photos/seed/biscuits/300/300'],
+    ['p8', 'Milk Chocolate Bar 100g', 5, 180, 'https://picsum.photos/seed/chocolate/300/300'],
+    ['p9', 'Laundry Detergent 1kg', 3, 650, 'https://picsum.photos/seed/detergent/300/300'],
+    ['p10', 'Aloe Vera Shampoo 250ml', 4, 320, 'https://picsum.photos/seed/shampoo/300/300'],
+    ['p11', 'Instant Coffee 100g', 2, 950, 'https://picsum.photos/seed/coffee/300/300'],
+    ['p12', 'Whole Wheat Flour 1kg', 1, 150, 'https://picsum.photos/seed/flour/300/300']
 ];
 
 foreach ($products as $p) {
@@ -198,36 +210,24 @@ foreach ($products as $p) {
     $stmt->execute();
 }
 
-// 5. Seed Inventory Distribution (Initial random fill)
+// 5. Seed Inventory Distribution
 $rdc_ids = ['rdc-n', 'rdc-s', 'rdc-e', 'rdc-w', 'rdc-c'];
 foreach ($products as $p) {
     foreach ($rdc_ids as $rdc) {
-        $stock = rand(50, 500);
-        $alloc = rand(0, 50);
+        $stock = rand(200, 1000);
+        $alloc = 0;
         $stmt = $conn->prepare("INSERT IGNORE INTO inventory (product_id, rdc_id, stock_on_hand, stock_allocated) VALUES (?, ?, ?, ?)");
         $stmt->bind_param("ssii", $p[0], $rdc, $stock, $alloc);
         $stmt->execute();
     }
 }
 
-// 6. Seed Vendors
-$vendors = [
-    ['Ceylon Foods Ltd', 'Packaged Foods', 'Bandara', 'info@ceylonfoods.lk', 4.8],
-    ['Pure Sip Beverages', 'Beverages', 'Jayasinghe', 'pure@sip.lk', 4.5],
-    ['EcoClean Industries', 'Home Cleaning', 'Fernando', 'contact@ecoclean.lk', 4.2],
-];
-
-foreach ($vendors as $v) {
-    $stmt = $conn->prepare("INSERT INTO vendors (name, category, contact_person, email, rating) VALUES (?, ?, ?, ?, ?)");
-    $stmt->bind_param("ssssd", $v[0], $v[1], $v[2], $v[3], $v[4]);
-    $stmt->execute();
-}
-
-// 7. Seed Drivers
+// 6. Seed Drivers
 $drivers = [
-    ['Saman Kumara', '0771234567', 'WP BC-1234', 3], // 3 is usually the logistics manager ID in seed
-    ['Sunil Perera', '0772345678', 'CP BC-5678', 3],
-    ['Kamal Silva', '0773456789', 'SP BC-9012', 3]
+    ['Lasith Malinga', '0771112223', 'WP SL-9999', 10], // Linked to Mahela (id 10)
+    ['Muttiah Muralidaran', '0773334445', 'WP SL-8888', 10],
+    ['Rangana Herath', '0775556667', 'CP SL-7777', 10],
+    ['Chaminda Vaas', '0777778889', 'SP SL-6666', 10]
 ];
 
 foreach ($drivers as $d) {
@@ -236,5 +236,51 @@ foreach ($drivers as $d) {
     $stmt->execute();
 }
 
-echo "Database tables created and schema ready!";
+// 7. Seed Historical Activity (Orders, Invoices, Deliveries)
+$statuses = ['Delivered', 'In Transit', 'Processing', 'Pending', 'Awaiting Payment'];
+$customer_ids = [1, 5, 6]; // Primary and extra customers
+
+for ($i = 0; $i < 40; $i++) {
+    $cust_id = $customer_ids[array_rand($customer_ids)];
+    $rdc_id = $rdc_ids[array_rand($rdc_ids)];
+    $status = $statuses[array_rand($statuses)];
+    $total = rand(5000, 50000);
+    $days_ago = rand(0, 30);
+    $date = date('Y-m-d H:i:s', strtotime("-$days_ago days"));
+    
+    // Order
+    $stmt = $conn->prepare("INSERT INTO orders (customer_id, rdc_id, status, total_amount, order_date) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("issds", $cust_id, $rdc_id, $status, $total, $date);
+    $stmt->execute();
+    $order_id = $conn->insert_id;
+    
+    // Order Items
+    $prod = $products[array_rand($products)];
+    $qty = rand(1, 10);
+    $stmt = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)");
+    $stmt->bind_param("isid", $order_id, $prod[0], $qty, $prod[3]);
+    $stmt->execute();
+    
+    // Invoice
+    $inv_status = ($status === 'Awaiting Payment') ? 'Unpaid' : 'Paid';
+    $due = date('Y-m-d', strtotime($date . " +7 days"));
+    $stmt = $conn->prepare("INSERT INTO invoices (order_id, amount, status, due_date, created_at) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("idsss", $order_id, $total, $inv_status, $due, $date);
+    $stmt->execute();
+    
+    // Delivery (if Transit or Delivered)
+    if ($status === 'In Transit' || $status === 'Delivered') {
+        $driver = $drivers[array_rand($drivers)];
+        $del_status = ($status === 'In Transit') ? 'On Route' : 'Delivered';
+        $progress = ($status === 'Delivered') ? 100 : rand(10, 90);
+        $lat = 6.9271 + (rand(-100, 100) / 1000);
+        $lng = 79.8612 + (rand(-100, 100) / 1000);
+        $driver_id = rand(1, 4); 
+        $stmt = $conn->prepare("INSERT INTO deliveries (order_id, driver_id, driver_name, status, current_lat, current_lng, progress_pct) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("iissddi", $order_id, $driver_id, $driver[0], $del_status, $lat, $lng, $progress);
+        $stmt->execute();
+    }
+}
+
+echo "Database reset complete. System populated with rich historical data and Sri Lankan names.";
 ?>

@@ -71,8 +71,9 @@ while($row = $drivers_res->fetch_assoc()) $available_drivers[] = $row;
 
     <!-- Map Simulation -->
     <div class="flex-1 bg-slate-200 dark:bg-hunter-green-900/50 rounded-3xl relative overflow-hidden border border-slate-300 dark:border-hunter-green-800">
-        <!-- Placeholder Map Pattern -->
-        <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, #000 1px, transparent 1px); background-size: 40px 40px;"></div>
+        <!-- Map Background Image -->
+        <div class="absolute inset-0 pointer-events-none" style="background-image: url('https://media.wired.com/photos/59269cd37034dc5f91bec0f1/3:2/w_2560%2Cc_limit/GoogleMapTA.jpg'); background-size: cover; background-position: center; opacity: 0.7;"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-transparent to-slate-900/20 pointer-events-none"></div>
         
         <!-- Dynamic Map Markers -->
         <?php foreach ($db_deliveries as $item): 

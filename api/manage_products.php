@@ -1,68 +1,110 @@
 <?php
-// api/manage_products.php
-session_start();
 require_once '../db_config.php';
-header('Content-Type: application/json');
 
-if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'HEAD_OFFICE') {
-    echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-    exit();
+header('Content-Type: application/json');
+session_start();
+
+$user = isset($_SESSION['user']) ? $_SESSION['user'] : null;
+
+// 1. Authenticate (Head Office Only)
+if (!$user || $user['role'] !== 'HEAD_OFFICE') {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Access Denied']);
+    exit;
 }
 
 $conn = get_db_connection();
-$data = json_decode(file_get_contents('php://input'), true);
 
-if (!$data || !isset($data['action'])) {
-    echo json_encode(['success' => false, 'message' => 'Invalid data']);
-    exit();
+function ensure_column_exists($conn, $table, $column, $definition) {
+    $check = $conn->query("SHOW COLUMNS FROM $table LIKE '$column'");
+    if ($check->num_rows == 0) {
+        $conn->query("ALTER TABLE $table ADD COLUMN $column $definition");
+    }
 }
 
-if ($data['action'] === 'update') {
-    $p_id = $data['product_id'];
-    $desc = $data['description'] ?? '';
-    // Note: In a real app, 'image' might be a file upload, but here we update the URL string 
-    // or handle file paths if passed. Assuming URL/path string for now.
-    $image = $data['image'] ?? ''; 
-    $price = $data['price'] ?? 0;
+// 2. Lazy Migration: Ensure new columns exist
+// We assume 'product_id' is the primary key. 'sku' will be a display field or secondary identifier.
+ensure_column_exists($conn, 'products', 'sku', 'VARCHAR(50)');
+ensure_column_exists($conn, 'products', 'brand', 'VARCHAR(100)');
+ensure_column_exists($conn, 'products', 'carton_qty', 'INT DEFAULT 1');
+ensure_column_exists($conn, 'products', 'description', 'TEXT');
 
-    // Check if product exists
-    $check = $conn->prepare("SELECT product_id FROM products WHERE product_id = ?");
-    $check->bind_param("i", $p_id);
-    $check->execute();
-    if ($check->get_result()->num_rows === 0) {
-        echo json_encode(['success' => false, 'message' => 'Product not found']);
-        exit();
-    }
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
 
-    // Prepare update query dynamically based on what's provided? 
-    // Or just update all editable fields.
-    // The requirement is "update images description like things".
-    // Schema check: Does 'description' column exist? 
-    // setup_database.php usually creates basic tables. Let's assume description column might NOT exist or needs adding.
-    // Actually, looking at setup_database.php (from memory/previous view), products table has:
-    // product_id, name, category_id, price, image_url, created_at.
-    // It DOES NOT have 'description'. 
-    
-    // So, step 1 is to ALTER table if needed, OR I mistakenly recall. 
-    // To be safe, I should check schema or just try to update known cols first.
-    // Wait, the user specifically asked to "update description". I MUST ensure the column exists.
-    // I will try to ALTER table via this script if it doesn't exist? No, better to do it in setup or a migration.
-    // However, I can't easily run a migration script now without restarting/resetting DB or running a one-off.
-    // I will add a check to add the column if missing, just for this dev environment convenience.
-    
-    // Check for description column
-    $col_check = $conn->query("SHOW COLUMNS FROM products LIKE 'description'");
-    if ($col_check->num_rows == 0) {
-        $conn->query("ALTER TABLE products ADD COLUMN description TEXT AFTER image_url");
-    }
+    if ($action === 'update') {
+        $id = $_POST['product_id'];
+        $name = $_POST['name'];
+        $sku = $_POST['sku'];
+        $category = $_POST['category']; // Need to resolve ID ideally, but assuming text for now or simple update
+        $brand = $_POST['brand'];
+        $price = floatval($_POST['price']);
+        $carton_qty = intval($_POST['carton_qty']);
+        
+        $image_url = $_POST['image_url'];
 
-    $stmt = $conn->prepare("UPDATE products SET description = ?, image_url = ?, price = ? WHERE product_id = ?");
-    $stmt->bind_param("ssdi", $desc, $image, $price, $p_id);
+        // Handle File Upload
+        if (isset($_FILES['image_file']) && $_FILES['image_file']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = '../assets/images/products/';
+            if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+            
+            $fileExt = strtolower(pathinfo($_FILES['image_file']['name'], PATHINFO_EXTENSION));
+            $allowed = ['jpg', 'jpeg', 'png', 'webp'];
+            
+            if (in_array($fileExt, $allowed)) {
+                $fileName = "prod_" . time() . "_" . uniqid() . "." . $fileExt;
+                $destPath = $uploadDir . $fileName;
+                
+                if (move_uploaded_file($_FILES['image_file']['tmp_name'], $destPath)) {
+                    // Update image path to be relative for frontend
+                    $image_url = 'assets/images/products/' . $fileName;
+                }
+            }
+        }
 
-    if ($stmt->execute()) {
-        echo json_encode(['success' => true]);
+        // Handle Category ID mapping (Simple implementation: Update name directly or assuming logic)
+        // Since original schema uses category_id, we might need to find it. 
+        // For this demo, let's assume we update the 'Category' if we can, or just focus on price/image.
+        // Actually, if we change category text, we should find the ID.
+        // Let's create the category if strict mode, or just ignore for now if too complex to create categories on fly.
+        // We will TRY to update category_id.
+        $stmt_cat = $conn->prepare("SELECT category_id FROM categories WHERE name = ?");
+        $stmt_cat->bind_param("s", $category);
+        $stmt_cat->execute();
+        $res_cat = $stmt_cat->get_result();
+        $cat_id = null;
+        if ($row = $res_cat->fetch_assoc()) {
+            $cat_id = $row['category_id'];
+        } else {
+             // Create category?
+             $stmt_new = $conn->prepare("INSERT INTO categories (name) VALUES (?)");
+             $stmt_new->bind_param("s", $category);
+             $stmt_new->execute();
+             $cat_id = $conn->insert_id;
+        }
+
+        // Update Product Query
+        // Note: Using prepared statements for security
+        $sql = "UPDATE products SET 
+                name = ?, 
+                sku = ?, 
+                category_id = ?, 
+                brand = ?, 
+                price = ?, 
+                carton_qty = ?, 
+                image_url = ? 
+                WHERE product_id = ?";
+        
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("ssisdiss", $name, $sku, $cat_id, $brand, $price, $carton_qty, $image_url, $id);
+
+        if ($stmt->execute()) {
+            echo json_encode(['success' => true]);
+        } else {
+            echo json_encode(['success' => false, 'message' => $stmt->error]);
+        }
     } else {
-        echo json_encode(['success' => false, 'message' => "Database error: " . $conn->error]);
+        echo json_encode(['success' => false, 'message' => 'Invalid action']);
     }
 }
 ?>
